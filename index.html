@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Soccer Dribble Game</title>
+<style>
+  body { margin: 0; overflow: hidden; background: green; }
+  canvas { display: block; margin: 0 auto; background: #228B22; }
+</style>
+</head>
+<body>
+<canvas id="gameCanvas" width="800" height="600"></canvas>
+<script>
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+
+const player = { x: 400, y: 300, size: 20, color: 'yellow', speed: 4 };
+const bots = [];
+const botCount = 5;
+const botSpeed = 2;
+let keys = {};
+let dribbleBoost = false;
+let boostTime = 0;
+let score = 0;
+
+for(let i = 0; i < botCount; i++){
+  bots.push({
+    x: Math.random() * canvas.width,
+    y: Math.random() * canvas.height,
+    size: 20,
+    color: 'red'
+  });
+}
+
+document.addEventListener('keydown', e => keys[e.key] = true);
+document.addEventListener('keyup', e => keys[e.key] = false);
+
+function updatePlayer() {
+  let speed = player.speed;
+  if(dribbleBoost) speed *= 2;
+
+  if(keys['ArrowUp']) player.y -= speed;
+  if(keys['ArrowDown']) player.y += speed;
+  if(keys['ArrowLeft']) player.x -= speed;
+  if(keys['ArrowRight']) player.x += speed;
+
+  if(keys['q'] || keys['Q']) {
+    dribbleBoost = true;
+    boostTime = 20;
+  }
+
+  if(boostTime > 0){
+    boostTime--;
+  } else {
+    dribbleBoost = false;
+  }
+
+  player.x = Math.max(0, Math.min(canvas.width - player.size, player.x));
+  player.y = Math.max(0, Math.min(canvas.height - player.size, player.y));
+}
+
+function updateBots() {
+  bots.forEach(bot => {
+    const dx = player.x - bot.x;
+    const dy = player.y - bot.y;
+    const dist = Math.sqrt(dx*dx + dy*dy);
+    bot.x += (dx/dist) * botSpeed;
+    bot.y += (dy/dist) * botSpeed;
+  });
+}
+
+function drawRect(obj) {
+  ctx.fillStyle = obj.color;
+  ctx.fillRect(obj.x, obj.y, obj.size, obj.size);
+}
+
+function checkCollisions() {
+  for(let bot of bots){
+    if(player.x < bot.x + bot.size &&
+       player.x + player.size > bot.x &&
+       player.y < bot.y + bot.size &&
+       player.y + player.size > bot.y){
+      alert('Game Over! Your score: ' + score);
+      document.location.reload();
+    }
+  }
+}
+
+function gameLoop() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  updatePlayer();
+  updateBots();
+  drawRect(player);
+  bots.forEach(drawRect);
+  checkCollisions();
+  score++;
+  ctx.fillStyle = 'white';
+  ctx.font = '20px Arial';
+  ctx.fillText('Score: ' + score, 10, 30);
+  requestAnimationFrame(gameLoop);
+}
+
+gameLoop();
+</script>
+</body>
+</html>
